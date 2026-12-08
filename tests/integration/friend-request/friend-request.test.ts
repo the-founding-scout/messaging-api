@@ -1,8 +1,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
-import request from "supertest";
 
-import app from "../../../src/app.js";
+import { api } from "../../helpers/api.js"; 
 import User from "../../../src/models/User.js";
 import FriendRequest from "../../../src/models/FriendRequest.js";
 import Friendship from "../../../src/models/Friendship.js";
@@ -19,7 +18,7 @@ describe("Friend request integration", () => {
   ) {
     const password = "Password123!";
 
-    await request(app)
+    await api
       .post("/auth/register")
       .send({
         username,
@@ -29,7 +28,7 @@ describe("Friend request integration", () => {
       })
       .expect(201);
 
-    const loginResponse = await request(app)
+    const loginResponse = await api
       .post("/auth/login")
       .send({
         identifier: email,
@@ -68,7 +67,7 @@ describe("Friend request integration", () => {
 
   describe("POST /friend-request", () => {
     it("should send a friend request", async () => {
-      const response = await request(app)
+      const response = await api
         .post("/friend-request")
         .set("Authorization", `Bearer ${senderToken}`)
         .send({ receiverId })
@@ -96,7 +95,7 @@ describe("Friend request integration", () => {
     it("should return the authenticated user's sent requests", async () => {
       await FriendRequest.create({ senderId, receiverId });
 
-      const response = await request(app)
+      const response = await api
         .get("/friend-request/sent")
         .set("Authorization", `Bearer ${senderToken}`)
         .expect(200);
@@ -111,7 +110,7 @@ describe("Friend request integration", () => {
     it("should return the authenticated user's received requests", async () => {
       await FriendRequest.create({ senderId, receiverId });
 
-      const response = await request(app)
+      const response = await api
         .get("/friend-request/received")
         .set("Authorization", `Bearer ${receiverToken}`)
         .expect(200);
@@ -129,7 +128,7 @@ describe("Friend request integration", () => {
         receiverId,
       });
 
-      const response = await request(app)
+      const response = await api
         .patch(`/friend-request/${friendRequest.id}/reject`)
         .set("Authorization", `Bearer ${receiverToken}`)
         .expect(200);
@@ -152,7 +151,7 @@ describe("Friend request integration", () => {
         receiverId,
       });
 
-      const response = await request(app)
+      const response = await api
         .delete(`/friend-request/${friendRequest.id}`)
         .set("Authorization", `Bearer ${senderToken}`)
         .expect(200);
@@ -174,7 +173,7 @@ describe("Friend request integration", () => {
         receiverId,
       });
 
-      const response = await request(app)
+      const response = await api
         .patch(`/friend-request/${friendRequest.id}/accept`)
         .set("Authorization", `Bearer ${receiverToken}`)
         .expect(200);

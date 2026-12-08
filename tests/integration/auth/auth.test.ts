@@ -1,12 +1,11 @@
-
 import { describe, it, expect } from "vitest";
-import request from "supertest";
 import jwt from "jsonwebtoken";
 
 import { REFRESH_TOKEN_SECRET } from "../../../src/config/env.js";
-import app from "../../../src/app.js";
+import { api } from "../../helpers/api.js";
 import User from "../../../src/models/User.js";
 import RefreshToken from "../../../src/models/RefreshToken.js";
+
 import { hashToken } from "../../../src/utils/token-hash.js";
 
 
@@ -18,7 +17,7 @@ async function createTestUser() {
     displayName: "Login User"
   };
 
-  const response = await request(app)
+  const response = await api
     .post("/auth/register")
     .send(userData);
 
@@ -37,7 +36,7 @@ describe("POST /auth/register", () => {
       displayName: "Integration User"
     };
 
-    const response = await request(app)
+    const response = await api
       .post("/auth/register")
       .send(userData);
 
@@ -77,11 +76,11 @@ describe("POST /auth/register", () => {
       displayName: "First User"
     };
 
-    await request(app)
+    await api
       .post("/auth/register")
       .send(userData);
 
-    const response = await request(app)
+    const response = await api
       .post("/auth/register")
       .send({
         ...userData,
@@ -99,11 +98,11 @@ describe("POST /auth/register", () => {
       displayName: "First User"
     };
 
-    await request(app)
+    await api
       .post("/auth/register")
       .send(userData);
 
-    const response = await request(app)
+    const response = await api
       .post("/auth/register")
       .send({
         ...userData,
@@ -114,7 +113,7 @@ describe("POST /auth/register", () => {
   });
 
   it("should reject registration with invalid input", async () => {
-    const response = await request(app)
+    const response = await api
       .post("/auth/register")
       .send({
         email: "invalid@example.com",
@@ -134,7 +133,7 @@ describe("POST /auth/login", () => {
   it("should login successfully using email", async () => {
     const user = await createTestUser();
 
-    const response = await request(app)
+    const response = await api
       .post("/auth/login")
       .send({
         identifier: user.email,
@@ -167,7 +166,7 @@ describe("POST /auth/login", () => {
   it("should login successfully using username", async () => {
     const user = await createTestUser();
 
-    const response = await request(app)
+    const response = await api
       .post("/auth/login")
       .send({
         identifier: user.username,
@@ -183,7 +182,7 @@ describe("POST /auth/login", () => {
   it("should reject login with an incorrect password", async () => {
     const user = await createTestUser();
 
-    const response = await request(app)
+    const response = await api
       .post("/auth/login")
       .send({
         identifier: user.email,
@@ -194,7 +193,7 @@ describe("POST /auth/login", () => {
   });
 
   it("should reject login when the user does not exist", async () => {
-    const response = await request(app)
+    const response = await api
       .post("/auth/login")
       .send({
         identifier: "unknown@example.com",
@@ -212,7 +211,7 @@ describe("POST /auth/refresh", () => {
     const user = await createTestUser();
 
     // Login to obtain the initial tokens
-    const loginResponse = await request(app)
+    const loginResponse = await api
       .post("/auth/login")
       .send({
         identifier: user.email,
@@ -222,7 +221,7 @@ describe("POST /auth/refresh", () => {
     const oldRefreshToken = loginResponse.body.refreshToken;
 
     // Request token rotation
-    const response = await request(app)
+    const response = await api
       .post("/auth/refresh")
       .send({
         refreshToken: oldRefreshToken
@@ -262,7 +261,7 @@ describe("POST /auth/refresh", () => {
   it("should reject an already rotated refresh token", async () => {
     const user = await createTestUser();
 
-    const loginResponse = await request(app)
+    const loginResponse = await api
       .post("/auth/login")
       .send({
         identifier: user.email,
@@ -272,14 +271,14 @@ describe("POST /auth/refresh", () => {
     const oldRefreshToken = loginResponse.body.refreshToken;
 
     // Rotate the token once
-    await request(app)
+    await api
       .post("/auth/refresh")
       .send({
         refreshToken: oldRefreshToken
       });
 
     // Attempt to reuse the old token
-    const response = await request(app)
+    const response = await api
       .post("/auth/refresh")
       .send({
         refreshToken: oldRefreshToken
@@ -289,7 +288,7 @@ describe("POST /auth/refresh", () => {
   });
 
   it("should reject an invalid refresh token", async () => {
-    const response = await request(app)
+    const response = await api
       .post("/auth/refresh")
       .send({
         refreshToken: "invalid-refresh-token"
@@ -305,7 +304,7 @@ describe("POST /auth/refresh", () => {
       { expiresIn: "-1s" }
     );
 
-    const response = await request(app)
+    const response = await api
       .post("/auth/refresh")
       .send({
         refreshToken: expiredToken
@@ -321,7 +320,7 @@ describe("POST /auth/logout", () => {
     const user = await createTestUser();
 
     // Login first
-    const loginResponse = await request(app)
+    const loginResponse = await api
       .post("/auth/login")
       .send({
         identifier: user.email,
@@ -339,7 +338,7 @@ describe("POST /auth/logout", () => {
     expect(tokenBeforeLogout).not.toBeNull();
 
     // Logout
-    const response = await request(app)
+    const response = await api
       .post("/auth/logout")
       .send({ refreshToken });
 
@@ -357,7 +356,7 @@ describe("POST /auth/logout", () => {
   it("should not allow a logged-out refresh token to be reused", async () => {
     const user = await createTestUser();
 
-    const loginResponse = await request(app)
+    const loginResponse = await api
       .post("/auth/login")
       .send({
         identifier: user.email,
@@ -366,11 +365,11 @@ describe("POST /auth/logout", () => {
 
     const refreshToken = loginResponse.body.refreshToken;
 
-    await request(app)
+    await api
       .post("/auth/logout")
       .send({ refreshToken });
 
-    const response = await request(app)
+    const response = await api
       .post("/auth/refresh")
       .send({ refreshToken });
 
@@ -380,7 +379,7 @@ describe("POST /auth/logout", () => {
   it("should handle repeated logout requests", async () => {
     const user = await createTestUser();
 
-    const loginResponse = await request(app)
+    const loginResponse = await api
       .post("/auth/login")
       .send({
         identifier: user.email,
@@ -389,11 +388,11 @@ describe("POST /auth/logout", () => {
 
     const refreshToken = loginResponse.body.refreshToken;
 
-    const firstResponse = await request(app)
+    const firstResponse = await api
       .post("/auth/logout")
       .send({ refreshToken });
 
-    const secondResponse = await request(app)
+    const secondResponse = await api
       .post("/auth/logout")
       .send({ refreshToken });
 
@@ -402,7 +401,7 @@ describe("POST /auth/logout", () => {
   });
 
   it("should handle an invalid refresh token", async () => {
-    const response = await request(app)
+    const response = await api
       .post("/auth/logout")
       .send({
         refreshToken: "invalid-refresh-token"
