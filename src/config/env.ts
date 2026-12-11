@@ -4,6 +4,7 @@ dotenv.config();
 
 const port = process.env.PORT;
 const APIKey = process.env.API_KEY;
+const clientOrigin = process.env.CLIENT_ORIGIN;
 
 const jwtSecret = process.env.ACCESS_TOKEN_SECRET;
 const refreshTokenSecret = process.env.REFRESH_TOKEN_SECRET;
@@ -16,6 +17,15 @@ const gcpIosClientId = process.env.GOOGLE_CLOUD_IOS_CLIENT_ID;
 
 
 if (!APIKey) throw new Error("There is no API key");
+if (!clientOrigin) throw new Error("CLIENT_ORIGIN is not defined.");
+
+try {
+  const url = new URL(clientOrigin);
+  if (url.origin !== clientOrigin) throw new Error();
+  
+} catch {
+  throw new Error("CLIENT_ORIGIN must be a valid origin.");
+}
 
 if (!jwtSecret) throw new Error("ACCESS_TOKEN_SECRET is not defined.");
 if (!refreshTokenSecret) throw new Error("REFRESH_TOKEN_SECRET is not defined.");
@@ -33,6 +43,7 @@ if (!gcpIosClientId) throw new Error("GOOGLE_CLOUD_IOS_CLIENT_ID is not defined.
 
 
 export const API_KEY = APIKey;
+export const CLIENT_ORIGIN = clientOrigin;
 
 export const PORT = parsedPort;
 export const MONGODB_URI = mongoUri;
