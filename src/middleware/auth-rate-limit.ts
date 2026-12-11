@@ -30,3 +30,11 @@ export const refreshRateLimit = rateLimit({
     message: "Too many refresh attempts. Please try again later.",
   },
 });
+
+export const resetAuthRateLimits = () => {
+  const testIp = "127.0.0.1";
+
+  loginRateLimit.resetKey(testIp);
+  registerRateLimit.resetKey(testIp);
+  refreshRateLimit.resetKey(testIp);
+};
