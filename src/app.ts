@@ -1,5 +1,6 @@
 import express from "express";
 import morgan from "morgan";
+import helmet from "helmet";
 
 import authRouter from "@/routes/auth.js";
 import userRouter from "@/routes/user.js";
@@ -13,6 +14,7 @@ import rateLimitMiddleware from "@/middleware/rate-limit.js";
 
 const app = express();
 
+app.use(helmet());
 app.use(express.json());
 app.use(morgan("dev"));
 app.use(rateLimitMiddleware);
