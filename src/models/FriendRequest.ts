@@ -27,6 +27,14 @@ const friendRequestSchema = new Schema<IFriendRequest>(
   { timestamps: true }
 );
 
+friendRequestSchema.index(
+  { senderId: 1, receiverId: 1, status: 1 },
+  { unique: true, partialFilterExpression: { status: "pending" } }
+);
+
+friendRequestSchema.index({ senderId: 1, createdAt: -1 });
+friendRequestSchema.index({ receiverId: 1, createdAt: -1 });
+
 const FriendRequest = model<IFriendRequest>(
   "FriendRequest",
   friendRequestSchema

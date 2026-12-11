@@ -29,7 +29,7 @@ export async function updateStatus(requestId: string, status: "accepted" | "reje
   return FriendRequest.findByIdAndUpdate(
     requestId,
     { status },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
 }
 
@@ -47,7 +47,7 @@ export async function acceptPendingRequest(requestId: string, receiverId: string
     },
     { status: "accepted" },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
       ...(session ? { session } : {}),
     }
@@ -64,7 +64,7 @@ export async function rejectPendingRequest(requestId: string, receiverId: string
     },
     { status: "rejected" },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }
   );
