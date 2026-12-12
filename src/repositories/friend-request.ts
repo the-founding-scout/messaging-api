@@ -78,3 +78,15 @@ export async function deletePendingRequest(requestId: string,senderId: string) {
     status: "pending",
   });
 }
+
+export function deleteAllByUserId(userId: string, session?: ClientSession) {
+  return FriendRequest.deleteMany(
+    {
+      $or: [
+        { senderId: userId },
+        { receiverId: userId },
+      ],
+    },
+    session ? { session } : {}
+  );
+}

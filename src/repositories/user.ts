@@ -1,3 +1,4 @@
+import { type ClientSession } from "mongoose";
 import User from "@/models/User.js";
 
 export type UserUpdates = {
@@ -33,8 +34,11 @@ export function updateById(userId: string, updates: UserUpdates) {
   );
 }
 
-export function deleteById(userId: string) {
-  return User.findByIdAndDelete(userId);
+export function deleteById(userId: string, session?: ClientSession) {
+  return User.findByIdAndDelete(
+    userId,
+    session ? { session } : {}
+  );
 }
 
 export function existsByEmailOrUsername(email: string, username: string) {

@@ -44,3 +44,15 @@ export async function remove(userId: string, friendId: string) {
     ],
   });
 }
+
+export function deleteAllByUserId(userId: string, session?: ClientSession) {
+  return Friendship.deleteMany(
+    {
+      $or: [
+        { user1Id: userId },
+        { user2Id: userId },
+      ],
+    },
+    session ? { session } : {}
+  );
+}

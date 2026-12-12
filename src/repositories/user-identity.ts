@@ -1,3 +1,4 @@
+import { type ClientSession } from "mongoose";
 import UserIdentity from "@/models/UserIdentity.js";
 
 export type UserIdentityData = {
@@ -6,8 +7,11 @@ export type UserIdentityData = {
   providerUserId: string
 }
 
-export function deleteByUserId(userId: string) {
-  return UserIdentity.deleteMany({ userId });
+export function deleteByUserId(userId: string, session?: ClientSession) {
+  return UserIdentity.deleteMany(
+    { userId },
+    session ? { session } : {}
+  );
 }
 
 export function findByProviderAndProviderUserId(provider: "google", providerUserId: string) {

@@ -1,3 +1,4 @@
+import { type ClientSession } from "mongoose";
 import RefreshToken from "@/models/RefreshToken.js";
 
 export type RefreshTokenCreationData = {
@@ -6,8 +7,11 @@ export type RefreshTokenCreationData = {
   expiresAt: Date
 }
 
-export function deleteByUserId(userId: string) {
-  return RefreshToken.deleteMany({ userId });
+export function deleteByUserId(userId: string, session?: ClientSession) {
+  return RefreshToken.deleteMany(
+    { userId },
+    session ? { session } : {}
+  );
 }
 
 export function create(data: RefreshTokenCreationData) {

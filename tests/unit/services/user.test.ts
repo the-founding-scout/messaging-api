@@ -1,5 +1,8 @@
+import mongoose from "mongoose";
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import * as friendRequestRepository from "@/repositories/friend-request.js";
+import * as friendshipRepository from "@/repositories/friendship.js";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import * as userRepository from "@/repositories/user.js";
 import * as refreshTokenRepository from "@/repositories/refresh-token.js";
@@ -10,6 +13,14 @@ import {
   updateProfile,
   deleteAccount
 } from "@/services/user.js";
+
+vi.mock("@/repositories/friend-request.js", () => ({
+  deleteAllByUserId: vi.fn()
+}));
+
+vi.mock("@/repositories/friendship.js", () => ({
+  deleteAllByUserId: vi.fn()
+}));
 
 vi.mock("@/repositories/user.js", () => ({
   findById: vi.fn(),
@@ -25,6 +36,14 @@ vi.mock("@/repositories/refresh-token.js", () => ({
 vi.mock("@/repositories/user-identity.js", () => ({
   deleteByUserId: vi.fn()
 }));
+
+beforeEach(() => {
+  vi.resetAllMocks();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("User service", () => {
   const userId = "691234567890123456789012";
@@ -139,29 +158,51 @@ describe("User service", () => {
   });
 
   describe("deleteAccount", () => {
-    it("should delete the user's refresh tokens, identities, and account", async () => {
+    it("should delete all user-related data within a transaction", async () => {
       vi.mocked(userRepository.findById).mockResolvedValue(mockUser as never);
 
       vi.mocked(refreshTokenRepository.deleteByUserId).mockResolvedValue({} as never);
       vi.mocked(userIdentityRepository.deleteByUserId).mockResolvedValue({} as never);
+      vi.mocked(friendRequestRepository.deleteAllByUserId).mockResolvedValue({} as never);
+      vi.mocked(friendshipRepository.deleteAllByUserId).mockResolvedValue({} as never);
       vi.mocked(userRepository.deleteById).mockResolvedValue(mockUser as never);
+
+      const session = {
+        withTransaction: vi.fn(async (callback: () => Promise<void>) => {
+          await callback();
+        }),
+        endSession: vi.fn().mockResolvedValue(undefined),
+      };
+
+      vi.spyOn(mongoose, "startSession").mockResolvedValue(session as never);
 
       await deleteAccount(userId);
 
-      expect(refreshTokenRepository.deleteByUserId).toHaveBeenCalledWith(userId);
-      expect(userIdentityRepository.deleteByUserId).toHaveBeenCalledWith(userId);
-      expect(userRepository.deleteById).toHaveBeenCalledWith(userId);
+      expect(refreshTokenRepository.deleteByUserId).toHaveBeenCalledWith(userId, session);
+      expect(userIdentityRepository.deleteByUserId).toHaveBeenCalledWith(userId, session);
+      expect(friendRequestRepository.deleteAllByUserId).toHaveBeenCalledWith(userId, session);
+      expect(friendshipRepository.deleteAllByUserId).toHaveBeenCalledWith(userId, session);
+      expect(userRepository.deleteById).toHaveBeenCalledWith(userId, session);
+
+      expect(session.withTransaction).toHaveBeenCalledOnce();
+      expect(session.endSession).toHaveBeenCalledOnce();
     });
 
     it("should throw a 404 error when the user does not exist", async () => {
       vi.mocked(userRepository.findById).mockResolvedValue(null);
 
+      const startSessionSpy = vi.spyOn(mongoose, "startSession");
+
       await expect(deleteAccount(userId)).rejects.toMatchObject({
         statusCode: 404
       });
 
+      expect(startSessionSpy).not.toHaveBeenCalled();
+
       expect(refreshTokenRepository.deleteByUserId).not.toHaveBeenCalled();
       expect(userIdentityRepository.deleteByUserId).not.toHaveBeenCalled();
+      expect(friendRequestRepository.deleteAllByUserId).not.toHaveBeenCalled();
+      expect(friendshipRepository.deleteAllByUserId).not.toHaveBeenCalled();
       expect(userRepository.deleteById).not.toHaveBeenCalled();
     });
   });
